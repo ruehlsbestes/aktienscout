@@ -93,6 +93,8 @@ def ideen_suchen(alle, m, journal):
     heute = date.today().isoformat()
     frei = config.MAX_IDEEN_PRO_TAG - sum(i["erstellt"] == heute and not i.get("still") for i in journal)
     laufend = {(i["symbol"], bool(i.get("test"))) for i in journal if i["status"] in ("wartet", "offen")}
+    # Dasselbe Signal nie zweimal nehmen, auch wenn die erste Idee schon erledigt ist.
+    benutzt = {(i["symbol"], bool(i.get("test")), i["signaltag"]) for i in journal}
     tests_heute = Counter(i["muster"] for i in journal if i.get("test") and i["erstellt"] == heute)
     belegt = sum(i["status"] in ("wartet", "offen") and not i.get("still") for i in journal)
     konto = config.STARTKAPITAL + sum(i["netto"] * config.EINSATZ_EURO
@@ -126,7 +128,7 @@ def ideen_suchen(alle, m, journal):
         # Schwache oder pausierte Muster laufen nur im Test-Depot, ohne Meldung.
         test = still = not info["brauchbar"] or lernen.pausiert(journal, name)
         voll = tests_heute[name] >= config.TEST_JE_MUSTER_PRO_TAG if test else frei <= 0
-        if voll or (symbol, test) in laufend | gewaehlt:
+        if voll or (symbol, test) in laufend | gewaehlt or (symbol, test, signaltag) in benutzt:
             continue
         firma = config.AKTIEN[symbol]
         try:
