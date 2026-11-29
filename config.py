@@ -13,6 +13,11 @@ MIN_VORSPRUNG_PROZENT = 0.20  # so viel besser als "irgendwann kaufen"
 MAX_IDEEN_PRO_TAG = 3
 TEST_JE_MUSTER_PRO_TAG = 1  # Test-Depot: neue Test-Trades je Muster und Tag (ohne Handy-Meldung)
 STARTKAPITAL = 5000.0       # virtuelles Konto im Dashboard
+# Wichtige Termine (am 29.11.2026 auf federalreserve.gov und ecb.europa.eu geprüft), gelegentlich ergänzen.
+TERMINE = [("2026-12-09", "US-Notenbank: Zinsentscheid (Sitzung 8.-9.12.)"),
+           ("2026-12-17", "EZB: Zinsentscheid (Sitzung 16.-17.12.)"),
+           ("2027-01-27", "US-Notenbank: Zinsentscheid (Sitzung 26.-27.1.)"),
+           ("2027-02-04", "EZB: Zinsentscheid (Sitzung 3.-4.2.)")]
 MIN_EIGENE_FAELLE = 15      # ab so vielen eigenen Ergebnissen darf ein Muster pausieren
 
 # Kürzel (Yahoo) -> Name für Meldungen und Nachrichtensuche

@@ -56,6 +56,7 @@ def dashboard_daten():
         "lernen": {n: {**lernen.eigene_bilanz(journal, n), "pausiert": lernen.pausiert(journal, n)}
                    for n in (scout.laden("modell.json", None) or {"muster": {}})["muster"]},
         "news": scout.laden("news.json", {"liste": []})["liste"][:250],
+        "chancen": scout.laden("chancen.json", None),
     }
 
 

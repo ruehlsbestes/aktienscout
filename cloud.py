@@ -13,7 +13,8 @@ import web
 HIER = Path(__file__).resolve().parent
 ZUSTAND = HIER / "zustand.enc"
 SEITE = HIER / "site"
-DATEIEN = ["journal.json", "gesehen.json", "woche.json", "modell.json", "news.json"]
+DATEIEN = ["journal.json", "gesehen.json", "woche.json", "modell.json", "news.json",
+           "chancen.json", "chancen_journal.json", "chancen_modell.json"]
 
 
 def openssl(daten, entschluesseln=False):

@@ -38,7 +38,7 @@ nav button.an{color:var(--line)}
 .kacheln.vier{grid-template-columns:1fr 1fr;margin:0}.werte.zwei{grid-template-columns:1fr 1fr}
 .rechts{text-align:right;white-space:nowrap}
 html{-webkit-text-size-adjust:100%}body{overflow-x:hidden;overflow-wrap:anywhere}
-nav button{min-height:52px;touch-action:manipulation}
+nav button{min-height:52px;touch-action:manipulation;font-size:13px;min-width:0}
 @media (max-width:350px){main{padding:10px}.werte{font-size:13px}.gross b{font-size:30px}}
 .knopf{width:100%;padding:13px;border:0;border-radius:10px;background:var(--line);color:#fff;font:600 16px system-ui}
 .chips{display:flex;gap:6px;overflow-x:auto;margin:8px 0 10px}
@@ -51,7 +51,7 @@ a.news{display:block;color:inherit;text-decoration:none}
 <main><div class="zeile"><h1>Aktien-Scout</h1><span class="klein" id="zeit"></span></div><div id="inhalt">Lade …</div></main>
 <nav id="nav"></nav>
 <script>
-const SEITEN = ["Depot", "Ideen", "News", "Markt", "Muster"];
+const SEITEN = ["Depot", "Chancen", "Ideen", "News", "Markt", "Muster"];
 const CLOUD = false;
 let D, seite = "Depot", art = "Alle", konto = "Mein Depot", filter = "Alle", suche = "", offen = new Set();
 const el = id => document.getElementById(id);
@@ -189,6 +189,36 @@ function nachrichten() {
     '<p class="klein">Gut und schlecht werden nur an Stichwörtern erkannt und können falsch sein.</p>';
 }
 
+function chancen() {
+  const c = D.chancen;
+  if (!c || !c.liste) return '<div class="karte klein" style="margin-top:12px">Wird beim nächsten Durchlauf berechnet.</div>';
+  const pz = x => zahl(x * 100, 0) + " %", verweis = (n, inhalt) =>
+    `<a class="news" ${n.link.startsWith("https://") ? `href="${esc(n.link)}" target="_blank" rel="noopener noreferrer"` : ""}>${inhalt}</a>`;
+  const markt = c.markt.map(m => `<div class="karte"><div class="zeile"><b>${m.name}</b><span>${zahl(m.wert, m.vix ? 1 : 0)} · ${proz(m.woche)} (5 Tage)</span></div>
+    <span class="klein">${m.vix ? (m.wert < 15 ? "Ruhig" : m.wert < 20 ? "Normal" : m.wert < 30 ? "Nervös" : "Große Angst")
+      : punkt(m.ueber200 ? "good" : "bad") + (m.ueber200 ? "Über" : "Unter") + " dem 200-Tage-Schnitt"}</span></div>`).join("");
+  const termine = c.termine.map(t => `<div class="zeile"><span>${esc(t[1])}</span><b class="rechts">${tag(t[0])}</b></div>`).join("");
+  const liste = c.liste.map((x, i) => `<details class="karte" data-s="c-${x.symbol}" ${offen.has("c-" + x.symbol) ? "open" : ""}><summary>
+      <div class="zeile"><b>${i + 1}. ${esc(x.firma)}</b><b class="rechts">${pz(x.hoch)}</b></div>
+      <div class="zeile klein"><span>${x.news ? `News: ${x.news.gut} gut, ${x.news.schlecht} schlecht` : "News fehlen"}</span><span class="rechts">${punkt("bad")}Absturz ${pz(x.tief)}</span></div></summary>
+      <p class="klein">Übliche Tagesschwankung ${zahl(x.schwankung * 100, 1)} % · letzte 5 Tage ${proz(x.r5)} · ${x.n} ähnliche Fälle · ohne Lernkorrektur ${pz(x.hoch_alt)} · Kurse bis ${tag(x.tag)}</p>
+      ${(x.news?.titel || []).map(n => verweis(n, `<p style="margin-top:6px">${n.wert ? punkt(n.wert > 0 ? "good" : "bad") : ""}${esc(n.titel)}</p>`)).join("")}</details>`).join("");
+  const b = c.bilanz, g = b.gesamt;
+  const quote = w => w.n ? `gesagt ${pz(w.gesagt)} · eingetroffen ${pz(w.hoch / w.n)} (${w.hoch} von ${w.n})` : "noch keine Ergebnisse";
+  const ergebnisse = b.letzte.map(v => `<div class="karte"><div class="zeile"><b>${esc(v.firma)}</b><b class="rechts">${punkt(v.hoch ? "good" : v.runter ? "bad" : "neutral")}${proz(v.r)}</b></div>
+    <span class="klein">${tag(v.tag)} gesagt: ${pz(v.p)} · ${v.hoch ? "Sprung eingetroffen" : v.runter ? "Stattdessen Absturz" : "Kein Sprung"}</span></div>`).join("");
+  const wartend = b.wartend.map(v => `<div class="zeile"><span>${esc(v.firma)} <span class="klein">${tag(v.tag)}</span></span><b>${pz(v.p)}</b></div>`).join("");
+  return `<h2>Marktlage</h2>${markt}<h2>Wichtige Termine</h2><div class="karte klein">${termine || "Keine eingetragen."}</div>
+    <h2>Chance auf mindestens +${pz(c.sprung)} in ${c.dauer} Handelstagen</h2>
+    <p class="klein" style="margin-bottom:8px">Durchschnitt aller Aktien: ${pz(c.schnitt)}. Eine hohe Zahl heißt meist: Die Aktie schwankt stark, auch nach unten. Keine Kaufempfehlung.</p>${liste}
+    <h2>Meine Trefferquote (echte Vorhersagen)</h2><div class="karte"><b>${quote(g)}</b><br><span class="klein">${g.n ? `Absturz in ${g.runter} Fällen · Schnitt nach 5 Tagen ${proz(g.schnitt, 2)} (vor Gebühren) · ` : ""}${b.offen} warten noch</span></div>
+    <div class="karte klein">Nach Nachrichtenlage:<br>Gute News: ${quote(b.news.gut)}<br>Neutral: ${quote(b.news.neutral)}<br>Schlechte News: ${quote(b.news.schlecht)}</div>
+    ${ergebnisse}${wartend ? `<h2>Laufende Vorhersagen</h2><div class="karte">${wartend}</div>` : ""}
+    <h2>Prüfung an alten Kursen (seit ${tag(c.trennung)}${c.trennung.slice(0, 4)})</h2><div class="karte klein">${c.probe.map(s => `Gesagt ${pz(s.gesagt)} → passiert ${pz(s.passiert)} (${s.n} Fälle)`).join("<br>")}</div>
+    <h2>Welt und Politik (48 Stunden)</h2>${c.welt.slice(0, 20).map(n => verweis(n, `<div class="karte">${esc(n.titel)}</div>`)).join("") || '<div class="karte klein">Gerade nichts.</div>'}
+    <p class="klein">Nachrichten und Termine stehen nicht in der Grundzahl. Die Trefferquote zeigt mit der Zeit, ob die Nachrichtenlage etwas bringt, und korrigiert die Zahl.</p>`;
+}
+
 function muster() {
   if (!D.modell) return "";
   return `<h2>Wie oft die Muster seit ${tag(D.modell.trennung)}${D.modell.trennung.slice(0,4)} funktionierten</h2>` +
@@ -205,14 +235,14 @@ function malen() {
   if (!D) return;
   if (!D.stand) { el("inhalt").textContent = "Noch keine Daten. Der erste Durchlauf läuft in den nächsten 15 Minuten."; return; }
   el("zeit").textContent = "Stand " + tag(D.stand.zeit) + " " + D.stand.zeit.slice(11, 16);
-  el("inhalt").innerHTML = ({Depot: depot, Ideen: ideen, News: nachrichten, Markt: markt, Muster: muster})[seite]();
+  el("inhalt").innerHTML = ({Depot: depot, Chancen: chancen, Ideen: ideen, News: nachrichten, Markt: markt, Muster: muster})[seite]();
 }
 el("inhalt").addEventListener("click", e => { const d = e.target.dataset;
   if (d.konto) { konto = d.konto; malen(); } if (d.art) { art = d.art; malen(); } if (d.filter) { filter = d.filter; malen(); } });
 el("nav").onclick = e => { const s = e.target.dataset.seite; if (s) { seite = s; malen(); scrollTo(0, 0); } };
 addEventListener("input", e => { if (e.target.id === "suche") { suche = e.target.value; el("liste").innerHTML = liste(); } });
 addEventListener("toggle", e => { const s = e.target.dataset.s; if (!s) return; e.target.open ? offen.add(s) : offen.delete(s);
-  if (e.target.open) e.target.querySelector(".bild").innerHTML = bild(s); }, true);
+  const b = e.target.querySelector(".bild"); if (e.target.open && b) b.innerHTML = bild(s); }, true);
 // Cloud: Die Datei ist verschlüsselt (openssl-Format) und wird erst hier im Handy geöffnet.
 async function oeffnen(bytes, passwort) {
   const basis = await crypto.subtle.importKey("raw", new TextEncoder().encode(passwort), "PBKDF2", false, ["deriveBits"]);

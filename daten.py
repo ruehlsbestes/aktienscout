@@ -127,6 +127,22 @@ ALLGEMEIN = [("Börse Aktien", "de"), ("DAX heute", "de"), ("Quartalszahlen Prog
              ("merger acquisition deal shares", "en"), ("crypto market", "en"), ("Federal Reserve ECB interest rates", "en")]
 
 
+SERIOES = "(site:reuters.com OR site:cnbc.com OR site:tagesschau.de OR site:handelsblatt.com OR site:apnews.com)"
+WELT = [("US Wahlen Börse", "de"), ("Zölle Handelskonflikt Märkte", "de"), ("Notenbank Zinsentscheid", "de"),
+        ("election policy markets", "en"), ("tariffs trade war markets", "en"), ("geopolitics oil markets", "en")]
+
+# Nur Schlagzeilen mit erkennbarem Marktbezug (Wortanfänge).
+MARKTWOERTER = ["market", "stock", "shares", "tariff", "trade war", "trade deal", "oil price", "oil ", "opec", "fed ", "federal reserve",
+                "ecb", "interest rate", "rate cut", "rate hike", "inflation", "econom", "sanction", "wall street", "investor",
+                "börse", "aktie", "dax", "zoll", "zölle", "zins", "notenbank", "ezb", "wirtschaft", "ölpreis", "handelsstreit", "anleger"]
+
+
+def weltnachrichten(stunden=48):
+    """Politik und Weltgeschehen mit Marktbezug, nur aus bekannten Redaktionen."""
+    alle = _sammeln([_google(f"{q} {SERIOES}", sprache, stunden) for q, sprache in WELT], stunden)
+    return [n for n in alle if any(w in n["titel"].lower() for w in MARKTWOERTER)][:40]
+
+
 def marktnachrichten(werte, stunden=24):
     """Breite Suche über allgemeine Markt-Themen, Schlagzeilen den Werten zuordnen."""
     namen = [(s, n, _norm(config.SUCHNAMEN.get(s, n))) for s, n in werte.items()]

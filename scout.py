@@ -16,6 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+import chancen
 import config
 import daten
 import lernen
@@ -273,6 +274,25 @@ def stand_speichern(alle):
                              "kurse": kurse})
 
 
+def chancen_lauf(alle):
+    """Sprung-Chancen berechnen, alte Vorhersagen prüfen, Weltlage holen."""
+    vix_tage = daten.kurse("^VIX")[0]
+    vix = ([t["d"] for t in vix_tage], [t["c"] for t in vix_tage])
+    m = laden("chancen_modell.json", None)
+    if not m or m.get("stand") != date.today().isoformat():
+        m = chancen.tabelle_bauen({s: k[0] for s, k in alle.items() if s not in config.KRYPTO}, vix)
+        speichern("chancen_modell.json", m)
+    journal = laden("chancen_journal.json", [])
+    ergebnis, ablage = chancen.lauf(alle, m, vix, journal, laden("chancen.json", {}))
+    speichern("chancen_journal.json", journal)
+    ergebnis.update(ablage)
+    ergebnis["bilanz"] = chancen.bilanz(journal)
+    ergebnis["markt"] = chancen.marktlage()
+    ergebnis["welt"] = daten.weltnachrichten()
+    ergebnis["termine"] = [t for t in config.TERMINE if t[0] >= date.today().isoformat()]
+    speichern("chancen.json", ergebnis)
+
+
 def scan():
     alle = alle_kurse_holen()
     if len(alle) < len(config.AKTIEN) // 2:
@@ -298,6 +318,10 @@ def scan():
         speichern("journal.json", journal)
     stand_speichern(alle)
     news_radar(alle)
+    try:
+        chancen_lauf(alle)
+    except Exception as fehler:  # darf den restlichen Scout nicht stören
+        print("Chancen-Fehler", type(fehler).__name__, fehler)
     print("Fertig:", datetime.now().strftime("%d.%m. %H:%M"))
 
 
